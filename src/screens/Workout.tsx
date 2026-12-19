@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import RestTimer, { startRest } from '../components/RestTimer';
 import SetRow, { type SetValue } from '../components/SetRow';
 import { db } from '../db/db';
 import { lastSetsFor } from '../db/history';
@@ -20,9 +21,7 @@ function formatTarget(item: ProgramItem): string {
   return `${item.sets} × ${item.repMax === null ? 'max' : `${item.repMin}–${item.repMax}`}`;
 }
 
-type Props = { onSetDone?: (exercise: Exercise) => void };
-
-export default function Workout({ onSetDone }: Props) {
+export default function Workout() {
   const navigate = useNavigate();
   const [data] = useLoad(async () => {
     const session = await getActiveSession();
@@ -66,7 +65,6 @@ export default function Workout({ onSetDone }: Props) {
       done: v.done,
       doneAt: v.done ? Date.now() : null,
     });
-    if (v.done) onSetDone?.(exercise);
   }
 
   async function finish() {
@@ -104,7 +102,15 @@ export default function Workout({ onSetDone }: Props) {
               const initial: SetValue = saved
                 ? { weightKg: saved.weightKg, reps: saved.reps, done: saved.done }
                 : { ...p, done: false };
-              return <SetRow key={i} index={i} initial={initial} onChange={(v) => save(exercise, i, v)} />;
+              return (
+                <SetRow
+                  key={i}
+                  index={i}
+                  initial={initial}
+                  onChange={(v) => save(exercise, i, v)}
+                  onTick={() => startRest(exercise.restSec)}
+                />
+              );
             })}
           </section>
         );
@@ -117,6 +123,7 @@ export default function Workout({ onSetDone }: Props) {
           Discard workout
         </button>
       </div>
+      <RestTimer />
     </div>
   );
 }

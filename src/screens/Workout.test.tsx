@@ -87,3 +87,15 @@ test('home offers Resume when a workout is in progress', async () => {
   render(<App />);
   expect(await screen.findByRole('button', { name: 'Resume' })).toBeInTheDocument();
 });
+
+test('ticking a set starts the rest timer for that exercise', async () => {
+  render(<App />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+  await screen.findByRole('region', { name: 'Barbell bench press' });
+  const card = benchCard();
+  await userEvent.type(within(card).getAllByLabelText(/weight/i)[0], '40');
+  await userEvent.type(within(card).getAllByLabelText(/reps/i)[0], '8');
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+  await userEvent.click(within(card).getAllByRole('button', { name: /tick set/i })[0]);
+  expect(await screen.findByRole('timer')).toHaveTextContent(/2:00|1:59/);
+});

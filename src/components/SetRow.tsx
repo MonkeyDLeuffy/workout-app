@@ -7,11 +7,12 @@ type Props = {
   index: number;
   initial: SetValue;
   onChange: (v: SetValue) => void;
+  onTick?: () => void;
 };
 
 const fmt = (n: number | null) => (n === null ? '' : String(n));
 
-export default function SetRow({ index, initial, onChange }: Props) {
+export default function SetRow({ index, initial, onChange, onTick }: Props) {
   const [weight, setWeight] = useState(fmt(initial.weightKg));
   const [reps, setReps] = useState(fmt(initial.reps));
   const [done, setDone] = useState(initial.done);
@@ -57,6 +58,7 @@ export default function SetRow({ index, initial, onChange }: Props) {
         onClick={() => {
           setDone(!done);
           emit({ done: !done });
+          if (!done) onTick?.();
         }}
       >
         ✓
