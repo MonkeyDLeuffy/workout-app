@@ -1,4 +1,5 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
+import Bodyweight from './screens/Bodyweight';
 import ExerciseHistory from './screens/ExerciseHistory';
 import Home from './screens/Home';
 import Workout from './screens/Workout';
@@ -11,6 +12,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/workout" element={<Workout />} />
           <Route path="/history/:exerciseId" element={<ExerciseHistory />} />
+          <Route path="/bodyweight" element={<Bodyweight />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
