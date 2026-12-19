@@ -5,16 +5,14 @@ import { db } from '../db/db';
 import { lastSetsFor } from '../db/history';
 import { discardSession, finishSession, getActiveSession, setsForSession, upsertSet } from '../db/sessions';
 import { useLoad } from '../db/useLoad';
+import { formatSets } from '../domain/format';
 import { prefill, progressionHint } from '../domain/sets';
 import type { Exercise, ProgramItem, SetLog } from '../domain/types';
 
 type Block = { item: ProgramItem; exercise: Exercise; last: SetLog[]; current: SetLog[] };
 
 function formatLast(last: SetLog[]): string {
-  if (!last.length) return 'First time: enter your weight';
-  const sameWeight = last.every((s) => s.weightKg === last[0].weightKg);
-  if (sameWeight) return `Last time: ${last[0].weightKg} × ${last.map((s) => s.reps).join(', ')}`;
-  return `Last time: ${last.map((s) => `${s.weightKg}×${s.reps}`).join(', ')}`;
+  return last.length ? `Last time: ${formatSets(last)}` : 'First time: enter your weight';
 }
 
 function formatTarget(item: ProgramItem): string {
