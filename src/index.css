@@ -41,3 +41,7 @@ input, select {
 .nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
 .timer { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); background: #232838; border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
 .timer .time { font-size: 1.6rem; font-variant-numeric: tabular-nums; font-weight: 700; flex: 1; }
+.setrow.bw { grid-template-columns: 44px 1fr 64px 1fr 52px; }
+.setrow .assist { padding: 0 4px; font-size: 0.85rem; }
+.setrow .assist.on { border-color: var(--warn); color: var(--warn); }
+.nav { grid-template-columns: repeat(2, 1fr); }

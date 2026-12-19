@@ -24,6 +24,10 @@ export function startRest(durationSec: number) {
   write({ startedAt: Date.now(), durationSec });
 }
 
+export function stopRest() {
+  write(null);
+}
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export default function RestTimer() {

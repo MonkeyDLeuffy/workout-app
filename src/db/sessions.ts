@@ -27,6 +27,14 @@ export async function upsertSet(s: Omit<SetLog, 'id'>): Promise<void> {
   });
 }
 
+/** Update only the ticked flag of an already-saved set (used when its numbers are blank). */
+export async function setDoneFlag(sessionId: number, exerciseId: string, setIndex: number, done: boolean): Promise<void> {
+  await db.sets
+    .where('[sessionId+exerciseId+setIndex]')
+    .equals([sessionId, exerciseId, setIndex])
+    .modify({ done, doneAt: done ? Date.now() : null });
+}
+
 export async function finishSession(id: number, now: number = Date.now()): Promise<void> {
   await db.transaction('rw', db.sessions, db.sets, async () => {
     await db.sets.where('sessionId').equals(id).and((s) => !s.done).delete();

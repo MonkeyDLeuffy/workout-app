@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { db } from '../db/db';
 import { historyFor } from '../db/history';
@@ -8,6 +8,7 @@ import { estimate1RM } from '../domain/sets';
 
 export default function ExerciseHistory() {
   const { exerciseId = '' } = useParams();
+  const navigate = useNavigate();
   const [data] = useLoad(
     async () => ({ exercise: await db.exercises.get(exerciseId), history: await historyFor(exerciseId) }),
     [exerciseId],
@@ -23,7 +24,7 @@ export default function ExerciseHistory() {
 
   return (
     <div>
-      <Link to="/workout">← Back</Link>
+      <button onClick={() => navigate(-1)}>← Back</button>
       <h1>{exercise?.name ?? 'Exercise'}</h1>
       {history.length === 0 ? (
         <p className="muted">No sessions yet</p>

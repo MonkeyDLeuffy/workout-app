@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
-import RestTimer, { startRest } from '../components/RestTimer';
+import { useRef } from 'react';
+import RestTimer, { startRest, stopRest } from '../components/RestTimer';
 import SetRow, { type SetValue } from '../components/SetRow';
 import { db } from '../db/db';
 import { lastSetsFor } from '../db/history';
-import { discardSession, finishSession, getActiveSession, setsForSession, upsertSet } from '../db/sessions';
+import { discardSession, finishSession, getActiveSession, setDoneFlag, setsForSession, upsertSet } from '../db/sessions';
 import { useLoad } from '../db/useLoad';
 import { formatSets } from '../domain/format';
 import { prefill, progressionHint } from '../domain/sets';
@@ -11,16 +12,28 @@ import type { Exercise, ProgramItem, SetLog } from '../domain/types';
 
 type Block = { item: ProgramItem; exercise: Exercise; last: SetLog[]; current: SetLog[] };
 
-function formatLast(last: SetLog[]): string {
-  return last.length ? `Last time: ${formatSets(last)}` : 'First time: enter your weight';
+function formatLast(last: SetLog[], bodyweight: boolean): string {
+  if (last.length) return `Last time: ${formatSets(last)}`;
+  return bodyweight
+    ? 'First time: 0 = bodyweight only. Tap +kg to switch to machine assistance.'
+    : 'First time: enter your weight';
 }
 
 function formatTarget(item: ProgramItem): string {
   return `${item.sets} × ${item.repMax === null ? 'max' : `${item.repMin}–${item.repMax}`}`;
 }
 
+function hintText(suggestKg: number): string {
+  return suggestKg < 0
+    ? `💡 Top of range hit → less assistance: ${-suggestKg} kg`
+    : suggestKg === 0
+      ? '💡 Top of range hit → try without assistance'
+      : `💡 Top of range hit → try ${suggestKg} kg`;
+}
+
 export default function Workout() {
   const navigate = useNavigate();
+  const rows = useRef(new Map<string, SetValue>());
   const [data] = useLoad(async () => {
     const session = await getActiveSession();
     if (!session) return null;
@@ -53,7 +66,11 @@ export default function Workout() {
   const sessionId = session.id!;
 
   function save(exercise: Exercise, setIndex: number, v: SetValue) {
-    if (v.weightKg === null || v.reps === null) return;
+    rows.current.set(`${exercise.id}:${setIndex}`, v);
+    if (v.weightKg === null || v.reps === null) {
+      void setDoneFlag(sessionId, exercise.id, setIndex, v.done);
+      return;
+    }
     void upsertSet({
       sessionId,
       exerciseId: exercise.id,
@@ -66,12 +83,22 @@ export default function Workout() {
   }
 
   async function finish() {
+    const unticked = [...rows.current.values()].filter((v) => !v.done && v.weightKg !== null && v.reps !== null).length;
+    if (
+      unticked > 0 &&
+      !window.confirm(
+        `${unticked} ${unticked === 1 ? 'set is' : 'sets are'} filled in but not ticked and won't be saved. Finish anyway?`,
+      )
+    )
+      return;
+    stopRest();
     await finishSession(sessionId);
     navigate('/');
   }
 
   async function discard() {
     if (!window.confirm('Discard this workout? Logged sets will be deleted.')) return;
+    stopRest();
     await discardSession(sessionId);
     navigate('/');
   }
@@ -83,7 +110,8 @@ export default function Workout() {
         <Link to="/">Home</Link>
       </div>
       {blocks.map(({ item, exercise, last, current }) => {
-        const pre = prefill(item, last);
+        const bodyweight = exercise.equipment === 'bodyweight';
+        const pre = prefill(item, last).map((p) => (bodyweight && p.weightKg === null ? { ...p, weightKg: 0 } : p));
         const hint = progressionHint(item, exercise, last);
         return (
           <section key={exercise.id} className="card" aria-label={exercise.name}>
@@ -93,13 +121,14 @@ export default function Workout() {
               </Link>
               <span className="muted">{formatTarget(item)}</span>
             </div>
-            <div className="muted">{formatLast(last)}</div>
-            {hint && <div className="hint">💡 Top of range hit → try {hint.suggestKg} kg</div>}
+            <div className="muted">{formatLast(last, bodyweight)}</div>
+            {hint && <div className="hint">{hintText(hint.suggestKg)}</div>}
             {pre.map((p, i) => {
               const saved = current.find((s) => s.setIndex === i);
               const initial: SetValue = saved
                 ? { weightKg: saved.weightKg, reps: saved.reps, done: saved.done }
                 : { ...p, done: false };
+              if (!rows.current.has(`${exercise.id}:${i}`)) rows.current.set(`${exercise.id}:${i}`, initial);
               return (
                 <SetRow
                   key={i}
@@ -107,6 +136,7 @@ export default function Workout() {
                   initial={initial}
                   onChange={(v) => save(exercise, i, v)}
                   onTick={() => startRest(exercise.restSec)}
+                  bodyweight={bodyweight}
                 />
               );
             })}

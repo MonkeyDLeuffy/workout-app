@@ -61,6 +61,7 @@ export default function Home() {
         </>
       )}
       <nav className="nav">
+        <Link className="btn" to="/progress">Progress</Link>
         <Link className="btn" to="/bodyweight">Bodyweight</Link>
         <Link className="btn" to="/program">Program</Link>
         <Link className="btn" to="/settings">Backup</Link>

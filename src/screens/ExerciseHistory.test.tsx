@@ -33,3 +33,21 @@ test('shows an empty state with no sessions', async () => {
   render(<App />);
   expect(await screen.findByText('No sessions yet')).toBeInTheDocument();
 });
+
+test('progress list on home reaches history of exercises no longer in the program', async () => {
+  await session(Date.UTC(2026, 11, 1, 12), [[40, 8]]);
+  const { db } = await import('../db/db');
+  const day = (await db.programDays.get('upperA'))!;
+  await db.programDays.put({ ...day, items: day.items.slice(1) });
+  window.location.hash = '#/progress';
+  render(<App />);
+  const link = await screen.findByRole('link', { name: /Barbell bench press/ });
+  link.click();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Barbell bench press' })).toBeInTheDocument();
+});
+
+test('home links to progress', async () => {
+  window.location.hash = '';
+  render(<App />);
+  expect(await screen.findByRole('link', { name: 'Progress' })).toBeInTheDocument();
+});
